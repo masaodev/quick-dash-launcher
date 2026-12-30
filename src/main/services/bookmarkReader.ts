@@ -199,8 +199,13 @@ async function readAndValidateBookmarkFile(filePath: string): Promise<Record<str
     throw new Error(mainI18n.t('bookmarkErrors.tooLarge'));
   }
 
-  const data = JSON.parse(content) as BookmarkData;
-  if (!data.roots || typeof data.roots !== 'object') {
+  let data: BookmarkData | null;
+  try {
+    data = JSON.parse(content) as BookmarkData | null;
+  } catch {
+    throw new Error(mainI18n.t('bookmarkErrors.invalidFormat'));
+  }
+  if (!data?.roots || typeof data.roots !== 'object') {
     throw new Error(mainI18n.t('bookmarkErrors.invalidFormat'));
   }
 

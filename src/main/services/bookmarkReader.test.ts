@@ -98,7 +98,9 @@ describe('parseBrowserBookmarksWithFolders', () => {
     const dir = writeBookmarks('Default', 'Bookmarks', [GITHUB]);
     fs.writeFileSync(path.join(dir, 'AccountBookmarks'), '{', 'utf-8');
 
-    await expect(parseBrowserBookmarksWithFolders(dir)).rejects.toThrow();
+    await expect(parseBrowserBookmarksWithFolders(dir)).rejects.toThrow(
+      'bookmarkErrors.invalidFormat'
+    );
   });
 
   it('ブラウザのユーザーデータの外と、ブックマークファイルの無いフォルダは断る', async () => {

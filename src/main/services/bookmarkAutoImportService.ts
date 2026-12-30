@@ -237,6 +237,9 @@ export class BookmarkAutoImportService {
 
   /**
    * プロファイルからブックマークを収集・フィルタリング
+   *
+   * 1 つでも読めなければ例外にしてルールごと止める。読み飛ばすと「ブックマークから消えた」とみなし、
+   * 取り込み済みのアイテムを削除してしまう（A3-269）
    */
   private async collectBookmarksFromProfiles(
     profiles: Array<{ id: string; profilePath: string }>,
@@ -248,10 +251,8 @@ export class BookmarkAutoImportService {
         const bookmarks = await parseBrowserBookmarksWithFolders(profile.profilePath);
         allBookmarks.push(...bookmarks);
       } catch (error) {
-        logger.warn(
-          { error, profileId: profile.id },
-          'ブックマークの読み込みに失敗しました（スキップ）'
-        );
+        logger.warn({ error, profileId: profile.id }, 'ブックマークの読み込みに失敗しました');
+        throw error;
       }
     }
 
