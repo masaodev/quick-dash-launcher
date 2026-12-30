@@ -22,8 +22,8 @@ export interface BrowserProfile {
   id: string;
   /** プロファイルの表示名（Preferencesから取得） */
   displayName: string;
-  /** ブックマークファイルの絶対パス */
-  bookmarkPath: string;
+  /** プロファイルフォルダの絶対パス（中のブックマークファイルは読む側が探す） */
+  profilePath: string;
 }
 
 /**

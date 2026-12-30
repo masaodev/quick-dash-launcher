@@ -13,7 +13,7 @@ function browser(id: 'chrome' | 'edge', installed: boolean): BrowserInfo {
     displayName: id === 'chrome' ? 'Google Chrome' : 'Microsoft Edge',
     installed,
     profiles: installed
-      ? [{ id: 'Default', displayName: 'Default', bookmarkPath: `C:\\${id}\\Default\\Bookmarks` }]
+      ? [{ id: 'Default', displayName: 'Default', profilePath: `C:\\${id}\\Default` }]
       : [],
   };
 }
@@ -51,9 +51,7 @@ afterEach(() => {
 describe('BookmarkAutoImportRuleModal の取込元', () => {
   it('新しいルールで Chrome が無い PC では、見つかったブラウザ（Edge）を取込元にする', async () => {
     renderModal([browser('chrome', false), browser('edge', true)]);
-    await waitFor(() =>
-      expect(getBookmarksWithFolders).toHaveBeenCalledWith('C:\\edge\\Default\\Bookmarks')
-    );
+    await waitFor(() => expect(getBookmarksWithFolders).toHaveBeenCalledWith('C:\\edge\\Default'));
   });
 
   it('Chrome が無く、見つかったブラウザにプロファイルが無くても、取込元はそのブラウザにする', async () => {
@@ -70,8 +68,8 @@ describe('BookmarkAutoImportRuleModal の取込元', () => {
   it('Chrome があれば、新しいルールの取込元は Chrome のまま', async () => {
     renderModal([browser('chrome', true), browser('edge', true)]);
     await waitFor(() =>
-      expect(getBookmarksWithFolders).toHaveBeenCalledWith('C:\\chrome\\Default\\Bookmarks')
+      expect(getBookmarksWithFolders).toHaveBeenCalledWith('C:\\chrome\\Default')
     );
-    expect(getBookmarksWithFolders).not.toHaveBeenCalledWith('C:\\edge\\Default\\Bookmarks');
+    expect(getBookmarksWithFolders).not.toHaveBeenCalledWith('C:\\edge\\Default');
   });
 });

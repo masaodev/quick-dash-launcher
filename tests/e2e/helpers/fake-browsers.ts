@@ -7,8 +7,8 @@ import type { ElectronApplication } from '@playwright/test';
  * この結果に差し替える。Chrome に「個人」「仕事」の 2 プロファイル、Edge は無し
  */
 export const FAKE_PROFILES = [
-  { id: 'Default', displayName: '個人', bookmarkPath: 'fake://Default' },
-  { id: 'Profile 1', displayName: '仕事', bookmarkPath: 'fake://Profile 1' },
+  { id: 'Default', displayName: '個人', profilePath: 'fake://Default' },
+  { id: 'Profile 1', displayName: '仕事', profilePath: 'fake://Profile 1' },
 ];
 
 type FakeBookmark = { displayName: string; url: string; folderPath: string };
@@ -60,7 +60,7 @@ export async function stubBrowsers(electronApp: ElectronApplication): Promise<vo
       ipcMain.removeHandler('bookmark-auto-import:get-bookmarks-with-folders');
       ipcMain.handle(
         'bookmark-auto-import:get-bookmarks-with-folders',
-        (_event, bookmarkPath: string) => bookmarks[bookmarkPath] ?? []
+        (_event, profilePath: string) => bookmarks[profilePath] ?? []
       );
     },
     { profiles: FAKE_PROFILES, bookmarks: FAKE_BOOKMARKS }

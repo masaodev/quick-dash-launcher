@@ -6,6 +6,7 @@ const settingsState = vi.hoisted(() => ({
   rules: [] as BookmarkAutoImportRule[],
 }));
 const writeDataFile = vi.hoisted(() => vi.fn(() => true));
+const dataFile = vi.hoisted(() => ({ content: null as string | null }));
 
 vi.mock('../config/pathManager.js', () => ({
   default: { getConfigFolder: () => 'C:\\qdl-test-config' },
@@ -13,11 +14,15 @@ vi.mock('../config/pathManager.js', () => ({
 vi.mock('../ipc/notifications.js', () => ({ notifyDataChanged: vi.fn() }));
 vi.mock('./bookmarkReader.js', () => ({
   detectInstalledBrowsers: vi.fn(async () => [
-    { id: 'chrome', installed: true, profiles: [{ id: 'Default', bookmarkPath: 'x' }] },
+    { id: 'chrome', installed: true, profiles: [{ id: 'Default', profilePath: 'x' }] },
   ]),
   parseBrowserBookmarksWithFolders: vi.fn(async () => [
     { displayName: 'Example', url: 'https://example.com/', folderPath: 'bookmark_bar' },
   ]),
+}));
+vi.mock('./data/dataItemWriter.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./data/dataItemWriter.js')>()),
+  readDataFileForWrite: () => dataFile.content,
 }));
 vi.mock('./dataFileTracker.js', () => ({ writeDataFile }));
 vi.mock('./overlayWindowService.js', () => ({ showToastWindow: vi.fn() }));
@@ -39,6 +44,7 @@ vi.mock('@common/logger', () => ({
 }));
 
 import { BookmarkAutoImportService } from './bookmarkAutoImportService';
+import { parseBrowserBookmarksWithFolders } from './bookmarkReader';
 
 function rule(targetFile: string): BookmarkAutoImportRule {
   return {
@@ -65,6 +71,7 @@ describe('BookmarkAutoImportService（A3-258）', () => {
   beforeEach(() => {
     settingsState.calls = [];
     writeDataFile.mockClear();
+    dataFile.content = null;
   });
 
   it.each(['data2.json', '../workspace.json', 'datafiles/../settings.json', 'workspace.json'])(
@@ -89,5 +96,29 @@ describe('BookmarkAutoImportService（A3-258）', () => {
     expect(reload).toBeGreaterThanOrEqual(0);
     expect(set).toBeGreaterThan(reload);
     expect(settingsState.calls.slice(reload, set)).toContain('get');
+  });
+
+  it('ブックマークを読めないときは失敗にし、取り込み済みのアイテムを消さない（A3-269）', async () => {
+    const target = rule('datafiles/data.json');
+    settingsState.rules = [target];
+    dataFile.content = JSON.stringify({
+      version: '1.0',
+      items: [
+        {
+          id: 'item0001',
+          type: 'item',
+          displayName: 'Example',
+          path: 'https://example.com/',
+          autoImportRuleId: target.id,
+        },
+      ],
+    });
+    vi.mocked(parseBrowserBookmarksWithFolders).mockRejectedValueOnce(new Error('読めない'));
+
+    const result = await new BookmarkAutoImportService().executeRule(target);
+
+    expect(writeDataFile).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ success: false, deletedCount: 0, errorMessage: '読めない' });
+    expect(settingsState.rules[0].lastResult?.success).toBe(false);
   });
 });
