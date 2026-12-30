@@ -45,6 +45,6 @@ export function setupBookmarkAutoImportHandlers(): void {
 
   handleIpc(
     IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_GET_BOOKMARKS_WITH_FOLDERS,
-    (_event, bookmarkPath: string) => parseBrowserBookmarksWithFolders(bookmarkPath)
+    (_event, profilePath: string) => parseBrowserBookmarksWithFolders(profilePath)
   );
 }

@@ -185,7 +185,7 @@ const BookmarkAutoImportRuleModal: React.FC<BookmarkAutoImportRuleModalProps> = 
           : browser.profiles.filter((p) => editingRule.profileIds.includes(p.id));
       const lists = await Promise.all(
         targetProfiles.map((p) =>
-          window.electronAPI.bookmarkAutoImportAPI.getBookmarksWithFolders(p.bookmarkPath)
+          window.electronAPI.bookmarkAutoImportAPI.getBookmarksWithFolders(p.profilePath)
         )
       );
       return lists.flat();

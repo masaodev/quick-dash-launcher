@@ -160,7 +160,7 @@ function BookmarkImportModal({
       const profiles = selectedBrowser.profiles.filter((p) => p.id === profileId);
       const lists = await Promise.all(
         profiles.map((p) =>
-          window.electronAPI.bookmarkAutoImportAPI.getBookmarksWithFolders(p.bookmarkPath)
+          window.electronAPI.bookmarkAutoImportAPI.getBookmarksWithFolders(p.profilePath)
         )
       );
       return lists.flat();

@@ -13,7 +13,7 @@ vi.mock('../config/pathManager.js', () => ({
 vi.mock('../ipc/notifications.js', () => ({ notifyDataChanged: vi.fn() }));
 vi.mock('./bookmarkReader.js', () => ({
   detectInstalledBrowsers: vi.fn(async () => [
-    { id: 'chrome', installed: true, profiles: [{ id: 'Default', bookmarkPath: 'x' }] },
+    { id: 'chrome', installed: true, profiles: [{ id: 'Default', profilePath: 'x' }] },
   ]),
   parseBrowserBookmarksWithFolders: vi.fn(async () => [
     { displayName: 'Example', url: 'https://example.com/', folderPath: 'bookmark_bar' },

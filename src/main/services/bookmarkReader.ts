@@ -41,6 +41,14 @@ interface BookmarkData {
   roots?: Record<string, unknown>;
 }
 
+/**
+ * プロファイルフォルダの中のブックマークファイル（どれか 1 つでもあれば読む）
+ *
+ * Chrome は、Google アカウントに保存したブックマークを `AccountBookmarks`、この端末だけのものを
+ * `Bookmarks` に分けて置く。片方しか無いプロファイルも、両方あるプロファイルもある
+ */
+const BOOKMARK_FILE_NAMES = ['AccountBookmarks', 'Bookmarks'] as const;
+
 const BOOKMARK_ROOT_KEYS = ['bookmark_bar', 'other', 'synced'] as const;
 
 function isBookmarkNode(obj: unknown): obj is BookmarkNode {
@@ -69,6 +77,16 @@ async function getProfileName(profilePath: string): Promise<string> {
 }
 
 /**
+ * プロファイルフォルダにあるブックマークファイルのパスを返す
+ * @param profilePath - プロファイルフォルダのパス
+ */
+function findBookmarkFiles(profilePath: string): string[] {
+  return BOOKMARK_FILE_NAMES.map((name) => path.join(profilePath, name)).filter((filePath) =>
+    fs.existsSync(filePath)
+  );
+}
+
+/**
  * ブラウザのユーザーデータフォルダからプロファイルを検出する
  * @param userDataPath - ユーザーデータフォルダのパス
  * @returns プロファイル情報の配列
@@ -88,17 +106,16 @@ async function detectProfiles(userDataPath: string): Promise<BrowserProfile[]> {
       if (!isProfileFolder) continue;
 
       const profilePath = path.join(userDataPath, entry.name);
-      const bookmarkPath = path.join(profilePath, 'Bookmarks');
 
-      // Bookmarksファイルが存在するか確認
-      if (!fs.existsSync(bookmarkPath)) continue;
+      // ブックマークファイルが 1 つも無いプロファイルは出さない
+      if (findBookmarkFiles(profilePath).length === 0) continue;
 
       const profileName = await getProfileName(profilePath);
 
       profiles.push({
         id: entry.name,
         displayName: profileName,
-        bookmarkPath,
+        profilePath,
       });
     }
   } catch (error) {
@@ -156,31 +173,27 @@ export async function detectInstalledBrowsers(): Promise<BrowserInfo[]> {
 }
 
 /**
- * ブックマークファイルのパスが許可されたパスかどうかを検証する
- * @param filePath - 検証するファイルパス
+ * プロファイルフォルダのパスが許可されたパスかどうかを検証する
+ * @param profilePath - 検証するプロファイルフォルダのパス
  * @returns 許可されたパスならtrue
  */
-function isValidBookmarkPath(filePath: string): boolean {
+function isValidProfilePath(profilePath: string): boolean {
   const localAppData = EnvConfig.localAppData;
   if (!localAppData) return false;
 
-  const normalizedPath = path.normalize(filePath);
+  const normalizedPath = path.normalize(profilePath);
   const allowedPaths = [
     path.join(localAppData, 'Google', 'Chrome', 'User Data'),
     path.join(localAppData, 'Microsoft', 'Edge', 'User Data'),
   ];
 
-  return allowedPaths.some((allowed) => normalizedPath.startsWith(allowed));
+  return allowedPaths.some((allowed) => normalizedPath.startsWith(allowed + path.sep));
 }
 
 /**
  * ブックマークファイルを読み込み、バリデーション済みのrootsオブジェクトを返す
  */
 async function readAndValidateBookmarkFile(filePath: string): Promise<Record<string, unknown>> {
-  if (!isValidBookmarkPath(filePath)) {
-    throw new Error(mainI18n.t('bookmarkErrors.pathNotAllowed'));
-  }
-
   const content = await fs.promises.readFile(filePath, 'utf-8');
   if (content.length > MAX_BOOKMARK_FILE_SIZE) {
     throw new Error(mainI18n.t('bookmarkErrors.tooLarge'));
@@ -195,13 +208,46 @@ async function readAndValidateBookmarkFile(filePath: string): Promise<Record<str
 }
 
 /**
- * ブラウザのブックマークJSONファイルをフォルダパス付きでパースする（フィルタ用）
- * @param filePath - ブックマークファイルのパス
+ * プロファイルのブックマークをフォルダパス付きで読む（フィルタ用）
+ *
+ * ブックマークファイルが複数あるときは 1 つの一覧にまとめ、別のファイルにある
+ * 「同じフォルダの同じ URL」は 1 件にする（1 つのファイルの中の重複はそのまま残す）。
+ * どれかが読めないときは、一部だけの一覧を返さずに例外にする
+ *
+ * @param profilePath - プロファイルフォルダのパス
  * @returns BookmarkWithFolder配列
  */
 export async function parseBrowserBookmarksWithFolders(
-  filePath: string
+  profilePath: string
 ): Promise<BookmarkWithFolder[]> {
+  if (!isValidProfilePath(profilePath)) {
+    throw new Error(mainI18n.t('bookmarkErrors.pathNotAllowed'));
+  }
+
+  const filePaths = findBookmarkFiles(profilePath);
+  if (filePaths.length === 0) {
+    throw new Error(mainI18n.t('bookmarkErrors.readFailed'));
+  }
+
+  const merged: BookmarkWithFolder[] = [];
+  const seen = new Set<string>();
+  const keyOf = (bookmark: BookmarkWithFolder) =>
+    JSON.stringify([bookmark.folderPath, bookmark.url]);
+
+  for (const filePath of filePaths) {
+    const added = (await parseBookmarkJsonFile(filePath)).filter((b) => !seen.has(keyOf(b)));
+    merged.push(...added);
+    added.forEach((b) => seen.add(keyOf(b)));
+  }
+
+  return merged;
+}
+
+/**
+ * ブックマークの JSON ファイル 1 つをフォルダパス付きでパースする
+ * @param filePath - ブックマークファイルのパス
+ */
+async function parseBookmarkJsonFile(filePath: string): Promise<BookmarkWithFolder[]> {
   const roots = await readAndValidateBookmarkFile(filePath);
   const bookmarks: BookmarkWithFolder[] = [];
 

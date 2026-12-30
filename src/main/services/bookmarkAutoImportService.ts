@@ -239,13 +239,13 @@ export class BookmarkAutoImportService {
    * プロファイルからブックマークを収集・フィルタリング
    */
   private async collectBookmarksFromProfiles(
-    profiles: Array<{ id: string; bookmarkPath: string }>,
+    profiles: Array<{ id: string; profilePath: string }>,
     rule: BookmarkAutoImportRule
   ): Promise<BookmarkWithFolder[]> {
     const allBookmarks: BookmarkWithFolder[] = [];
     for (const profile of profiles) {
       try {
-        const bookmarks = await parseBrowserBookmarksWithFolders(profile.bookmarkPath);
+        const bookmarks = await parseBrowserBookmarksWithFolders(profile.profilePath);
         allBookmarks.push(...bookmarks);
       } catch (error) {
         logger.warn(
@@ -264,7 +264,7 @@ export class BookmarkAutoImportService {
    */
   private async resolveTargetProfiles(
     rule: BookmarkAutoImportRule
-  ): Promise<Array<{ id: string; bookmarkPath: string }>> {
+  ): Promise<Array<{ id: string; profilePath: string }>> {
     const browsers = await detectInstalledBrowsers();
     const browser = browsers.find((b) => b.id === rule.browserId);
 

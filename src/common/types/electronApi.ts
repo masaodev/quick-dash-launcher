@@ -674,7 +674,7 @@ export interface ElectronAPI {
     saveSettings: (settings: BookmarkAutoImportSettings) => Promise<void>;
     executeRule: (rule: BookmarkAutoImportRule) => Promise<BookmarkAutoImportResult>;
     executeAll: () => Promise<BookmarkAutoImportResult[]>;
-    getBookmarksWithFolders: (bookmarkPath: string) => Promise<BookmarkWithFolder[]>;
+    getBookmarksWithFolders: (profilePath: string) => Promise<BookmarkWithFolder[]>;
     deleteRuleItems: (ruleId: string, targetFile: string) => Promise<number>;
   };
   // クリップボード関連API

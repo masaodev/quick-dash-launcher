@@ -586,8 +586,8 @@ const electronAPI: ElectronAPI = {
       ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_SAVE_SETTINGS, settings),
     executeRule: (rule) => ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_EXECUTE_RULE, rule),
     executeAll: () => ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_EXECUTE_ALL),
-    getBookmarksWithFolders: (bookmarkPath) =>
-      ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_GET_BOOKMARKS_WITH_FOLDERS, bookmarkPath),
+    getBookmarksWithFolders: (profilePath) =>
+      ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_GET_BOOKMARKS_WITH_FOLDERS, profilePath),
     deleteRuleItems: (ruleId, targetFile) =>
       ipcInvoke(IPC_CHANNELS.BOOKMARK_AUTO_IMPORT_DELETE_RULE_ITEMS, ruleId, targetFile),
   },
